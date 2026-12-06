@@ -1,0 +1,30 @@
+/* ===== 目標・自分への一言・通知バー・同期 ===== */
+.gcard{border:1px solid var(--bd);border-left:4px solid var(--pri);border-radius:10px;padding:8px 10px;margin:8px 0;background:var(--bg)}
+.gcard.empty{border-left-color:var(--bd);opacity:.9}
+.gchip{display:inline-block;background:var(--pri);color:#fff;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.gcd{display:inline-block;font-size:13px;font-weight:700;color:var(--pri)}
+.gcard .btn .sm{color:inherit;opacity:.8}
+.gdiary{border-left:4px solid var(--pri)}
+/* 画面上部の通知バー（未達成リマインド） */
+#nb{flex:none;padding:0 14px;position:sticky;top:0;z-index:24}
+.nbar{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--card);border:1px solid #f1c45c;border-left:5px solid #f59e0b;box-shadow:0 2px 8px #0002}
+.nbar .btn{white-space:nowrap;padding:6px 8px;font-size:12px}
+/* 同期の「元に戻す」バー（変更後1分） */
+#sb{position:fixed;left:50%;transform:translateX(-50%);bottom:78px;width:min(456px,calc(100vw - 20px));z-index:65;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#1f2937;color:#fff;box-shadow:0 6px 20px #0006;font-size:13px}
+#sb .sm{color:#cbd5e1}#sb .btn{white-space:nowrap;padding:7px 10px}
+/* チュートリアル最後の目標フォーム */
+.tutgoal label{display:block;font-size:12px;color:var(--sub);margin:8px 0 2px}
+.tutgoal input{margin-bottom:2px}.tutgoal .tgd{font-size:12px;padding:4px 6px}
+.tutgoal .tgmsg{font-size:12px;color:var(--pri);min-height:1.2em;margin-top:4px}
+
+/* ===== v8.1：マイページ2タブ／ホームの目標／ToDoの期限／ルーティーン編集のアコーディオン ===== */
+.tabs.mpt button{font-size:16px}
+.tabs.sub{margin:4px 0 8px}.tabs.sub button{font-size:13px;padding:6px}
+.ghome{text-align:left;margin-top:12px;padding-top:10px;border-top:1px dashed var(--bd)}
+.ghtabs{display:flex;width:100%}.ghtabs button{flex:1;padding:5px 2px;font-size:12px;white-space:nowrap}
+.ghtabs .gdef{font-style:normal;font-size:7px;color:var(--pri);margin-left:2px;vertical-align:top}.ghtabs button.on .gdef{color:#fff}
+.ghtx{font-weight:700;margin:2px 0;white-space:pre-wrap;word-break:break-word}
+.tdue{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:99px;background:#0003;font-size:11px;font-weight:700}
+.tdue.today{background:#b45309}.tdue.over{background:#7f1d1d}
+.racc{margin:10px 0}.racc>summary .sm{display:block;font-weight:400;margin-top:2px}
+.racc-row{display:flex;gap:8px;align-items:flex-start}.racc-row .sp{min-width:0}
