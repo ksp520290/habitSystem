@@ -28,7 +28,7 @@ function drawSc(keep){const box=$('#sc');box.style.display='flex';
 box.innerHTML=scBar()+'<div id="sc2"></div><div id="screen-container"></div>';
 const c=$('#screen-container');try{Router._s[SC.n](c,SC.p)}catch(e){console.error(e);c.textContent='画面を表示できませんでした: '+e.message}
 c.scrollTop=keep||0}
-function openScreen(n){S.modal='';S.tab='explore';SC={n:null,p:null};render();Router.navigate(n)}
+function openScreen(n){if(!Router._s[n]){toast('機能を読み込み中です。少し待ってからもう一度押してください');return}S.modal='';S.tab='explore';SC={n:null,p:null};render();Router.navigate(n)}
 function closeSc(){scLeave();SC={n:null,p:null};const b=$('#sc');b.style.display='none';b.innerHTML='';Bgm.release();S.tab='explore';S.xv='menu';S.dd=null;S.modal='';render()}   // 読書記録・音読ディクテを閉じたら、探索（霧晴れの開拓日誌）に戻る
 
 /* ===== alert/confirmの代替（iframe・WebView・PWAでも確実に動く） ===== */

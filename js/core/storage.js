@@ -21,7 +21,8 @@ if(!S.cum.ini){S.cum.ini=1;for(const k in S.hist)((S.hist[k]||{}).ids||[]).forEa
 delete S.D;
 S.R.concat(S.T).forEach(x=>{x.miss=Math.max(0,Math.floor(+x.miss||0))});   // 連続未達成日数（リマインド用）
 S.goals=S.goals.filter(g=>g&&typeof g=='object'&&['life','year','month','week'].includes(g.kind)&&typeof g.text=='string'&&g.text&&typeof g.per=='string').map(g=>({id:String(g.id||'g'+Math.random().toString(36).slice(2,8)),kind:g.kind,per:g.per,text:g.text.slice(0,200),target:/^\d{4}-\d{1,2}-\d{1,2}$/.test(g.target||'')?g.target:'',at:+g.at||Date.now(),upd:+g.upd||+g.at||Date.now()}));   // 目標
-if(typeof S.motto!='string')S.motto='';S.motto=S.motto.slice(0,80);if(typeof S.nudge.on!='boolean')S.nudge.on=true;if(typeof S.nudge.dis!='string')S.nudge.dis='';
+if(typeof S.motto!='string')S.motto='';S.motto=S.motto.slice(0,80);if(typeof S.nudge.on!='boolean')S.nudge.on=true;if(typeof S.nudge.dis!='string')S.nudge.dis='';S.nudge.cd=+S.nudge.cd||0;if(!S.nudge.skip||typeof S.nudge.skip!='object'||!Array.isArray(S.nudge.skip.ids))S.nudge.skip={d:'',ids:[]};   // 通知バーのクールダウン／×で閉じた項目
+
 for(const k of ['db','id','pw','uid'])if(typeof S.sync[k]!='string')S.sync[k]='';S.sync.auto=S.sync.auto!==false;S.sync.base=+S.sync.base||0;S.sync.dirty=!!S.sync.dirty;S.sync.lastPull=+S.sync.lastPull||0;S.sync.lastPush=+S.sync.lastPush||0;   // 端末間同期
 S.R.forEach(r=>{if(r.c==null)r.c=r.done?1:0});S.T.forEach(t=>{if(t.c==null)t.c=t.done?1:0});
 if(S.mp!='go')S.mp='st';   // マイページの上部タブ（統計／目標）
@@ -34,6 +35,9 @@ S.stageSet[k]=[0,1,2,3].map(i=>{const v=a[i];return typeof v=='string'&&(isDataI
 if(!BASE_TREES.concat(S.customTrees).some(t=>t[0]==S.sel))S.sel='🌸';
 if(!S.notif||typeof S.notif!='object'||Array.isArray(S.notif))S.notif={on:false,times:['08:00','20:00']};
 S.notif.on=!!S.notif.on;if(!Array.isArray(S.notif.times))S.notif.times=['08:00','20:00'];S.notif.times=S.notif.times.filter(t=>/^\d{1,2}:\d{2}$/.test(t)).slice(0,3);   // 通知：まとめ通知の時刻
+if(!S.dictFade||typeof S.dictFade!='object'||Array.isArray(S.dictFade))S.dictFade={mode:'normal',sec:0.3};S.dictFade.mode=['out','in'].includes(S.dictFade.mode)?S.dictFade.mode:'normal';S.dictFade.sec=Math.min(5,Math.max(0.05,+S.dictFade.sec||0.3));   // 音読のフェード表示
+if(!Array.isArray(S.reg))S.reg=[];S.reg=S.reg.filter(x=>x&&['sleep','neglect','other'].includes(x.r)&&+x.at).map(x=>({id:String(x.id||'rg'+x.at),at:+x.at,day:String(x.day||''),r:x.r,tx:String(x.tx||'').slice(0,80),n:String(x.n||'').slice(0,40)})).slice(-500);   // 過去の反省（報告しなかった理由）
+if(!Array.isArray(S.tq))S.tq=[];S.tq=S.tq.filter(q=>q&&typeof q.t=='string'&&q.qid&&q.day&&q.tm).slice(0,50);   // オフライン投稿のキュー
 if(!Array.isArray(S.anchors))S.anchors=[];S.anchors=S.anchors.filter(a=>typeof a=='string'&&a).slice(0,12);if(typeof S.rvAnchor!='string')S.rvAnchor='';   // 習慣トリガー（既存の日常習慣）
 if(!S.skipTk||typeof S.skipTk!='object')S.skipTk={wk:'',n:0};if(!S.skipOffer||typeof S.skipOffer!='object')S.skipOffer=null;   // さぼり許容チケット
 if(!['menu','write','list'].includes(S.xv))S.xv='menu';if(S.tdy!='td'&&S.tdy!='past')S.tdy=S.tdy=='yd'?'past':'td';
