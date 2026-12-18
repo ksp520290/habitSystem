@@ -106,13 +106,14 @@
     for (let i = 0; i < 400; i++) { d.setDate(d.getDate() + 1); if (kd(d) === td || d > now) break; if (!isR || isDue(x, d)) m++; }
     return m;
   }
-  function urgent(S, now) {
+  function urgent(S, now, excl) {
     now = now || new Date();
     if (S.nudge && S.nudge.on === false) return null;
     const stale = !!S.lastDay && S.lastDay !== kd(now);
     let best = null;
     const consider = (x, isR) => {
       if (!isR && isRv(x)) return;
+      if (excl && excl.indexOf((isR ? 'R:' : 'T:') + x.id) >= 0) return;   // 画面内バーで×を押した項目
       if (!stale && (isR ? !!x.done : (!!x.done || x.c > 0))) return;
       if (isR && !isDue(x, now)) return;
       const m = effMiss(S, x, isR, now);
@@ -123,6 +124,8 @@
     (S.T || []).forEach((t) => consider(t, false));
     return best;
   }
+  /** 画面内の通知バーのクールダウン中か（タスクを1つ完了したら1時間は出さない） */
+  const barCooling = (S, now) => !!(S && S.nudge && +S.nudge.cd > (now || new Date()).getTime());
   function urgentItem(S, u) {
     const mo = String(S.motto || '').trim();
     return {
@@ -182,5 +185,5 @@
     return items.length;
   }
 
-  root.HabitNotify = { kd, pad, isDue, isRv, hasTimer, trigger, routineItem, todoItem, reviewItem, pickTargets, urgent, urgentItem, effMiss, slotsDue, run, readState, getSent, markSent, RV_TAG, TIME_RE };
+  root.HabitNotify = { kd, pad, isDue, isRv, hasTimer, trigger, routineItem, todoItem, reviewItem, pickTargets, urgent, urgentItem, barCooling, effMiss, slotsDue, run, readState, getSent, markSent, RV_TAG, TIME_RE };
 })(typeof self !== 'undefined' ? self : this);
