@@ -769,7 +769,23 @@ const DictationSystem = (() => {
   }
 
   /* ============================================================
-     画面："dictationListen"（▶ 練習する：分割された文を一文ずつ聞く）
+     音読の表示（フェードアウト／フェードイン）の設定。S.dictFade = { mode, sec }
+       mode: "normal"（通常）| "out"（読み上げ中に文字が消えていく）| "in"（読み上げの少し後に文字が現れる）
+       sec : 1文字あたりの消える／現れる秒数（既定0.3）。厳密な音声同期ではなく、再生位置からの経過時間で動かす。
+     ============================================================ */
+  const FADE_IN_LEAD = 1.0;   // フェードインは、再生開始の1.0秒後から現れはじめる
+  const FADE_MODES = [["normal", "通常"], ["out", "フェードアウト"], ["in", "フェードイン"]];
+  function fadeCfg() {
+    const f = GameState.getState().dictFade || {};
+    const sec = Math.min(5, Math.max(0.05, +f.sec || 0.3));
+    return { mode: ["out", "in"].includes(f.mode) ? f.mode : "normal", sec: Math.round(sec * 100) / 100 };
+  }
+  function fadeSet(patch) {
+    GameState.update((st) => { st.dictFade = Object.assign({ mode: "normal", sec: 0.3 }, st.dictFade || {}, patch); });
+  }
+
+  /* ============================================================
+     画面："dictationListen"（音読：分割文の一覧と音声。文字のフェード表示つき）
      ============================================================ */
 
   function renderListenScreen(root, params = {}) {
@@ -777,7 +793,33 @@ const DictationSystem = (() => {
     if (!set) { root.appendChild(Utils.el("p", { class: "empty-state" }, "教材が見つかりません")); return; }
 
     const wrap = Utils.el("div", { class: "screen-inner" });
-    wrap.appendChild(Utils.el("h2", {}, set.title));
+
+    // 教材タイトルの行：右横（右寄せ）に「1文字あたりの秒数」
+    const secInput = Utils.el("input", {
+      type: "number", min: "0.05", max: "5", step: "0.05", value: String(fadeCfg().sec),
+      class: "dict-fade-sec", "aria-label": "1文字あたりの秒数",
+      onchange: () => {
+        const v = Math.min(5, Math.max(0.05, +secInput.value || 0.3));
+        secInput.value = String(Math.round(v * 100) / 100);
+        fadeSet({ sec: Math.round(v * 100) / 100 });
+      },
+    });
+    wrap.appendChild(Utils.el("div", { class: "dict-title-row" }, [
+      Utils.el("h2", {}, set.title),
+      Utils.el("label", { class: "dict-fade-sec-box" }, [Utils.el("span", {}, "1文字"), secInput, Utils.el("span", {}, "秒")]),
+    ]));
+
+    // 通常／フェードアウト／フェードイン
+    const modeBtns = [];
+    const modeRow = Utils.el("div", { class: "dict-fade-modes" }, FADE_MODES.map(([k, label]) => {
+      const b = Utils.el("button", {
+        type: "button", class: "btn btn-secondary dict-fade-mode" + (fadeCfg().mode === k ? " is-on" : ""),
+        onclick: () => { fadeSet({ mode: k }); stopFade(); modeBtns.forEach(([kk, bb]) => bb.classList.toggle("is-on", kk === k)); },
+      }, label);
+      modeBtns.push([k, b]);
+      return b;
+    }));
+    wrap.appendChild(modeRow);
 
     const audioEl = watchAudio(Utils.el("audio", { controls: "true", style: "width:100%;" }));
     const player = createPlayer(audioEl);
@@ -789,6 +831,35 @@ const DictationSystem = (() => {
     let fullCompleted = false;
     const rewardNote = Utils.el("p", { class: "explore-desc dict-reward-note" }, "");
 
+    /* ---- フェード表示：再生位置からの経過時間で、1文字ずつ不透明度を変える ---- */
+    let fadeRaf = 0, fadeItems = null;
+    function stopFade() {
+      if (fadeRaf) cancelAnimationFrame(fadeRaf);
+      fadeRaf = 0;
+      if (fadeItems) { fadeItems.forEach((it) => { it.el.textContent = it.text; }); fadeItems = null; }
+    }
+    function startFade(items, clock) {
+      stopFade();
+      const cfg = fadeCfg();
+      if (cfg.mode === "normal") return;
+      items.forEach((it) => {
+        it.el.textContent = "";
+        it.sp = [...it.text].map((ch) => { const s = document.createElement("span"); s.textContent = ch; it.el.appendChild(s); return s; });
+      });
+      fadeItems = items;
+      const step = () => {
+        if (!fadeItems) return;
+        const t = Math.max(0, clock());
+        items.forEach((it) => it.sp.forEach((s, i) => {
+          const k = it.off + i;
+          const o = cfg.mode === "out" ? 1 - (t - k * cfg.sec) / cfg.sec : (t - FADE_IN_LEAD - k * cfg.sec) / cfg.sec;
+          s.style.opacity = String(Math.max(0, Math.min(1, o)));
+        }));
+        fadeRaf = requestAnimationFrame(step);
+      };
+      step();
+    }
+
     audioEl.addEventListener("timeupdate", () => {
       if (mode !== "full") return;
       const d = audioEl.currentTime - lastTime;
@@ -796,6 +867,7 @@ const DictationSystem = (() => {
       lastTime = audioEl.currentTime;
     });
     audioEl.addEventListener("ended", () => {
+      if (mode === "full") stopFade();
       if (mode !== "full") return;
       // 通しで聞いた実時間が全体の9割以上のときだけ「最後まで再生した」と扱う
       if (audioEl.duration && listened >= audioEl.duration * 0.9) {
@@ -805,6 +877,7 @@ const DictationSystem = (() => {
     });
 
     const lineButtons = [];
+    const textEls = [];
     function highlight(activeBtn) {
       lineButtons.forEach((b) => b.classList.toggle("is-playing", b === activeBtn));
     }
@@ -816,11 +889,14 @@ const DictationSystem = (() => {
         mode = "full"; listened = 0; lastTime = 0; fullCompleted = false;
         rewardNote.textContent = "";
         highlight(null);
+        let off = 0;
+        const items = set.sentences.map((s, i) => { const it = { el: textEls[i], text: s.text, off }; off += [...s.text].length; return it; });
         player.playRange(originalFile, 0, null);
+        startFade(items, () => audioEl.currentTime);
       },
     }, "▶ 練習する");
     wrap.appendChild(topBtn);
-    wrap.appendChild(Utils.el("p", { class: "explore-desc" }, "上のボタンで分割前の音声を最初から再生します。下の文をタップすると、その一文だけを再生します。"));
+    wrap.appendChild(Utils.el("p", { class: "explore-desc" }, "上のボタンで分割前の音声を最初から再生します。下の文をタップすると、その一文だけを再生します。フェードは「1文字あたりの秒数」ごとに文字が消える（現れる）ようすで、音声と厳密には同期しません。"));
     wrap.appendChild(audioEl);
     wrap.appendChild(rewardNote);
 
@@ -831,17 +907,21 @@ const DictationSystem = (() => {
     set.sentences.forEach((sent, idx) => {
       const file = sent.audio ? set.audioFiles.find((f) => f.id === sent.audio.fileId) : null;
       const playable = !!(sent.audio && file);
+      const textEl = Utils.el("span", { class: "dict-sentence-text" }, sent.text);
+      textEls[idx] = textEl;
       const btn = Utils.el("button", {
         class: "panel dict-sentence-btn" + (playable ? "" : " is-disabled"),
         disabled: !playable || undefined,
         onclick: () => {
           mode = "segment";
+          stopFade();
           highlight(btn);
-          player.playRange(file, sent.audio.start, sent.audio.end, () => highlight(null));
+          player.playRange(file, sent.audio.start, sent.audio.end, () => { highlight(null); stopFade(); });
+          startFade([{ el: textEl, text: sent.text, off: 0 }], () => audioEl.currentTime - sent.audio.start);
         },
       }, [
         Utils.el("span", { class: "dict-sentence-no" }, `${idx + 1}`),
-        Utils.el("span", { class: "dict-sentence-text" }, sent.text),
+        textEl,
         playable ? null : Utils.el("span", { class: "dict-sentence-note" }, "（音声未設定）"),
       ]);
       lineButtons.push(btn);
@@ -851,6 +931,7 @@ const DictationSystem = (() => {
 
     // 戻る／閉じる／パンくずで画面を離れるときの共通処理（音を止め、条件を満たしていれば報酬を付与）
     Router.onLeave(() => {
+      stopFade();
       player.stop();
       if (fullCompleted) {
         const granted = claimReward(set.id, "listen", REWARD_LISTEN);
@@ -864,8 +945,25 @@ const DictationSystem = (() => {
   }
 
   /* ============================================================
-     画面："dictationPractice"（ディクテーション：一文ずつ聞き取って入力）
+     画面："dictationPractice"（ディクテーション：各文からランダムに1単語だけを隠し、聞き取ってタイピング）
+       ・単語の区切りはスペース。ピリオド・カンマ・引用符などの記号は出題せず、画面に表示したまま。
+       ・答え合わせは大文字小文字を区別しない（’ と ' も同じ扱い）。
      ============================================================ */
+
+  /** 文を空白で分け、文字（または数字）を含む語からランダムに1つ選ぶ。記号だけの語は対象外。 */
+  function pickBlank(text) {
+    const parts = String(text).split(/(\s+)/);
+    const cand = [];
+    parts.forEach((p, i) => {
+      if (!p || /^\s+$/.test(p)) return;
+      const m = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u.exec(p);
+      if (m && m[2] && /[\p{L}\p{N}]/u.test(m[2])) cand.push({ i, pre: m[1], core: m[2], post: m[3] });
+    });
+    if (!cand.length) return null;
+    const c = cand[Math.floor(Math.random() * cand.length)];
+    return { parts, i: c.i, pre: c.pre, core: c.core, post: c.post };
+  }
+  const normWord = (s) => String(s || "").normalize("NFKC").replace(/[’‘ʼ`´]/g, "'").trim().toLowerCase();
 
   function renderPracticeScreen(root, params = {}) {
     const set = getById(params.setId);
@@ -880,17 +978,19 @@ const DictationSystem = (() => {
     wrap.appendChild(Utils.el("h2", {}, set.title));
 
     let index = 0;
-    let showingText = false;
+    let revealed = false;   // 答えを表示中（答え合わせ後、または「答えを見る」）
     // 各文の「最初の答え合わせ」の結果（全問正解の判定に使う）。答えを見てから答え合わせした文は不正解扱い。
     const results = new Map();   // sentenceId → correct(boolean)
     const peeked = new Set();    // 答え合わせ前に「答えを見る」を使った文
+    const blanks = new Map();    // sentenceId → 隠す単語（この画面を開いている間は固定）
+    const blankOf = (sent) => { if (!blanks.has(sent.id)) blanks.set(sent.id, pickBlank(sent.text)); return blanks.get(sent.id); };
 
     const audioEl = watchAudio(Utils.el("audio", { controls: "true", style: "width:100%;" }));
     const player = createPlayer(audioEl);
     const counter = Utils.el("div", { class: "flashcard-counter" }, "");
     const progress = Utils.el("p", { class: "explore-desc dict-reward-note" }, "");
-    const textBox = Utils.el("div", { class: "panel" });
-    const answerInput = Utils.el("input", { type: "text", class: "review-typing-input", placeholder: "聞き取った内容を入力" });
+    const textBox = Utils.el("div", { class: "panel dict-quiz-text" });
+    const answerInput = Utils.el("input", { type: "text", class: "review-typing-input", placeholder: "空欄の単語を入力", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
     const judgeBox = Utils.el("div", {});
 
     function isAllAnswered() { return results.size >= playable.length; }
@@ -906,13 +1006,26 @@ const DictationSystem = (() => {
       progress.textContent = text;
     }
 
-    function render() {
-      const sent = playable[index];
-      counter.textContent = `${index + 1} / ${playable.length}`;
+    /** 文を表示：隠す1単語だけを空欄にし、ほかの語と記号はそのまま表示する */
+    function drawSentence() {
+      const sent = playable[index], b = blankOf(sent);
       textBox.innerHTML = "";
-      textBox.appendChild(Utils.el("p", {}, showingText ? sent.text : "（再生して聞き取ってください。「答えを見る」で表示）"));
+      const p = Utils.el("p", { class: "dict-quiz-sentence" }, "");
+      if (!b) { p.textContent = sent.text; textBox.appendChild(p); return; }   // 出題できる語がない文（記号だけなど）
+      b.parts.forEach((part, i) => {
+        if (i !== b.i) { p.appendChild(document.createTextNode(part)); return; }
+        p.appendChild(document.createTextNode(b.pre));
+        p.appendChild(Utils.el("span", { class: "dict-blank" + (revealed ? " is-revealed" : ""), style: revealed ? "" : `min-width:${Math.max(3, [...b.core].length)}ch` }, revealed ? b.core : ""));
+        p.appendChild(document.createTextNode(b.post));
+      });
+      textBox.appendChild(p);
+    }
+
+    function render() {
+      counter.textContent = `${index + 1} / ${playable.length}`;
       answerInput.value = "";
       judgeBox.innerHTML = "";
+      drawSentence();
       updateProgress();
     }
 
@@ -926,36 +1039,39 @@ const DictationSystem = (() => {
       },
     }, "▶ この文を再生");
 
-    const checkBtn = Utils.el("button", {
-      class: "btn btn-secondary",
-      onclick: () => {
-        const sent = playable[index];
-        const isCorrect = answerInput.value.trim() === sent.text.trim();
-        if (!results.has(sent.id)) results.set(sent.id, isCorrect && !peeked.has(sent.id));
-        judgeBox.innerHTML = "";
-        judgeBox.appendChild(Utils.el("p", {}, isCorrect ? "正解！" : `正しくは: ${sent.text}`));
-        updateProgress();
-      },
-    }, "答え合わせ");
+    function check() {
+      const sent = playable[index], b = blankOf(sent);
+      if (!b) { Utils.showToast("この文には出題できる単語がありません。「次の文」へ進んでください", "info"); return; }
+      const isCorrect = normWord(answerInput.value) === normWord(b.core);
+      if (!results.has(sent.id)) results.set(sent.id, isCorrect && !peeked.has(sent.id));
+      revealed = true;
+      drawSentence();
+      judgeBox.innerHTML = "";
+      judgeBox.appendChild(Utils.el("p", {}, isCorrect ? "正解！" : `正しくは: ${b.core}`));
+      updateProgress();
+    }
+    const checkBtn = Utils.el("button", { class: "btn btn-secondary", onclick: check }, "答え合わせ");
+    answerInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); check(); } });
 
     const showBtn = Utils.el("button", {
       class: "btn btn-secondary",
       onclick: () => {
         const sent = playable[index];
-        if (!showingText && !results.has(sent.id)) peeked.add(sent.id);
-        showingText = !showingText;
-        render();
+        if (!revealed && !results.has(sent.id)) peeked.add(sent.id);
+        revealed = !revealed;
+        drawSentence();
       },
     }, "答えを見る");
 
+    const go = (d) => { index = (index + d + playable.length) % playable.length; revealed = false; render(); };
     const navRow = Utils.el("div", { class: "quiz-choice-row" }, [
-      Utils.el("button", { class: "btn btn-secondary", onclick: () => { index = (index - 1 + playable.length) % playable.length; showingText = false; render(); } }, "← 前の文"),
-      Utils.el("button", { class: "btn btn-secondary", onclick: () => { index = (index + 1) % playable.length; showingText = false; render(); } }, "次の文 →"),
+      Utils.el("button", { class: "btn btn-secondary", onclick: () => go(-1) }, "← 前の文"),
+      Utils.el("button", { class: "btn btn-secondary", onclick: () => go(1) }, "次の文 →"),
     ]);
 
     wrap.appendChild(counter);
     wrap.appendChild(progress);
-    wrap.appendChild(Utils.el("p", { class: "explore-desc" }, "全問正解の判定は、各文の最初の答え合わせで決まります。答えを見てから答え合わせした文は不正解として扱われます。"));
+    wrap.appendChild(Utils.el("p", { class: "explore-desc" }, "各文の中から1単語だけが空欄になっています。音声を聞いて、空欄の単語をタイピングしてください（大文字・小文字は区別しません）。全問正解の判定は、各文の最初の答え合わせで決まります。答えを見てから答え合わせした文は不正解として扱われます。"));
     wrap.appendChild(audioEl);
     wrap.appendChild(Utils.el("div", { class: "quiz-choice-row" }, [playBtn, showBtn]));
     wrap.appendChild(textBox);
