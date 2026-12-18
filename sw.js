@@ -6,7 +6,7 @@
    ===================================================================== */
 importScripts('js/notify/notify-core.js');
 
-const V = 'shukan-v4';
+const V = 'shukan-v5';
 /* ↓ build/make_index.py が index.html の読み込み一覧から自動生成します（手で書き換えなくてOK） */
 const SHELL = /*__SHELL__*/["./", "index.html", "manifest.webmanifest", "icon.png", "css/base.css", "css/screens.css", "css/folders.css", "css/components.css", "css/tutorial.css", "css/features.css", "css/goals.css", "js/features/goals.js", "js/features/nudge.js", "js/features/sync.js", "js/config.js", "js/notify/notify-core.js", "js/core/dom-util.js", "js/core/state.js", "js/core/storage.js", "js/core/compat.js", "js/modules/assetManager.js", "js/modules/zipUtil.js", "js/modules/folderList.js", "js/modules/readingSystem.js", "js/modules/dictationSystem.js", "js/core/render.js", "js/features/mypage.js", "js/features/grow.js", "js/core/utils.js", "js/features/diary.js", "js/features/mypage-stats.js", "js/features/edit-mode.js", "js/features/timer-core.js", "js/features/forest-select.js", "js/features/settings.js", "js/features/backup.js", "js/features/tasks-base.js", "js/features/pomodoro-audio.js", "js/features/routine-core.js", "js/features/home.js", "js/features/task-editor.js", "js/features/timer.js", "js/features/forest.js", "js/features/team-api.js", "js/features/team-profile.js", "js/features/team-ui.js", "js/features/review-bot.js", "js/features/explore.js", "js/features/skip-ticket.js", "js/features/team-feed.js", "js/notify/notify-ui.js", "js/features/tutorial.js", "js/main.js"];
 const AUDIO = ['assets/audio/in.mp3', 'assets/audio/out.mp3', 'assets/audio/task.mp3', 'assets/audio/rest.mp3', 'assets/audio/勉強用.mp3', 'assets/audio/off.mp3'];

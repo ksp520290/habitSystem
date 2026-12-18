@@ -11,48 +11,38 @@
 <link rel="stylesheet" href="css/tutorial.css">
 <link rel="stylesheet" href="css/features.css">
 <link rel="stylesheet" href="css/goals.css">
-</head><body><div id="app"><div id="mini"></div><div id="nb"></div><main id="m"></main><nav id="nv"></nav><div id="sc" style="display:none"></div></div><div id="ov"></div><div id="dg"></div>
-<!-- 読み込み順が重要：クラシックスクリプトとして上から順に実行されます（グローバルのlet/constを共有） -->
-<script src="js/config.js"></script>
-<script src="js/notify/notify-core.js"></script>
-<script src="js/core/dom-util.js"></script>
-<script src="js/core/state.js"></script>
-<script src="js/core/storage.js"></script>
-<script src="js/core/compat.js"></script>
-<script src="js/modules/assetManager.js"></script>
-<script src="js/modules/zipUtil.js"></script>
-<script src="js/modules/folderList.js"></script>
-<script src="js/modules/readingSystem.js"></script>
-<script src="js/modules/dictationSystem.js"></script>
-<script src="js/core/render.js"></script>
-<script src="js/features/mypage.js"></script>
-<script src="js/features/grow.js"></script>
-<script src="js/core/utils.js"></script>
-<script src="js/features/diary.js"></script>
-<script src="js/features/mypage-stats.js"></script>
-<script src="js/features/edit-mode.js"></script>
-<script src="js/features/timer-core.js"></script>
-<script src="js/features/forest-select.js"></script>
-<script src="js/features/settings.js"></script>
-<script src="js/features/backup.js"></script>
-<script src="js/features/tasks-base.js"></script>
-<script src="js/features/pomodoro-audio.js"></script>
-<script src="js/features/routine-core.js"></script>
-<script src="js/features/home.js"></script>
-<script src="js/features/task-editor.js"></script>
-<script src="js/features/timer.js"></script>
-<script src="js/features/forest.js"></script>
-<script src="js/features/team-api.js"></script>
-<script src="js/features/team-profile.js"></script>
-<script src="js/features/team-ui.js"></script>
-<script src="js/features/review-bot.js"></script>
-<script src="js/features/explore.js"></script>
-<script src="js/features/skip-ticket.js"></script>
-<script src="js/features/team-feed.js"></script>
-<script src="js/notify/notify-ui.js"></script>
-<script src="js/features/goals.js"></script>
-<script src="js/features/nudge.js"></script>
-<script src="js/features/sync.js"></script>
-<script src="js/features/tutorial.js"></script>
-<script src="js/main.js"></script>
+</head><body><div id="app"><div id="mini"></div><div id="nb"></div><main id="m"><p class="sm" style="text-align:center;margin-top:40px">読み込み中…</p></main><nav id="nv"></nav><div id="sc" style="display:none"></div></div><div id="ov"></div><div id="dg"></div>
+<script>
+/* ===== 段階的ローディング =====
+   1段階目（コア・初期画面）：ホームの表示と日々の操作に必要なものだけ。読み込みが終わると main.js が起動し、ホームを描く。
+   2段階目（あとから）：音読ディクテ／読書記録／ZIPバックアップ／端末間同期／チュートリアルなどの重い機能。
+     初期画面を出したあとにバックグラウンドで読み込む。読み込み前に使われても壊れないよう、各所でガードしている（window.__s2）。
+   どちらも「並行ダウンロード・順番どおり実行」（async=false）なので、従来の読み込み順（グローバルのlet/constを共有）は変わらない。
+   画面右上の％は、ファイルサイズ(KB)で重みづけした読み込み率。すべて終わると消える。 */
+(function(){
+var S1=[["js/config.js", 1], ["js/notify/notify-core.js", 9], ["js/core/dom-util.js", 1], ["js/core/state.js", 2], ["js/core/storage.js", 9], ["js/core/compat.js", 4], ["js/core/render.js", 2], ["js/features/mypage.js", 3], ["js/features/grow.js", 1], ["js/core/utils.js", 8], ["js/features/diary.js", 3], ["js/features/mypage-stats.js", 1], ["js/features/edit-mode.js", 2], ["js/features/timer-core.js", 4], ["js/features/forest-select.js", 1], ["js/features/settings.js", 10], ["js/features/tasks-base.js", 6], ["js/features/pomodoro-audio.js", 7], ["js/features/routine-core.js", 4], ["js/features/home.js", 6], ["js/features/task-editor.js", 8], ["js/features/timer.js", 8], ["js/features/forest.js", 6], ["js/features/team-api.js", 8], ["js/features/team-profile.js", 5], ["js/features/team-ui.js", 10], ["js/features/review-bot.js", 9], ["js/features/explore.js", 2], ["js/features/skip-ticket.js", 5], ["js/features/team-feed.js", 8], ["js/notify/notify-ui.js", 15], ["js/features/goals.js", 14], ["js/features/nudge.js", 5], ["js/main.js", 1]],S2=[["js/modules/assetManager.js", 6], ["js/modules/zipUtil.js", 6], ["js/modules/folderList.js", 15], ["js/modules/readingSystem.js", 20], ["js/modules/dictationSystem.js", 54], ["js/features/backup.js", 3], ["js/features/sync.js", 15], ["js/features/tutorial.js", 24]];
+var tot=0,got=0,i;for(i=0;i<S1.length;i++)tot+=S1[i][1];for(i=0;i<S2.length;i++)tot+=S2[i][1];
+var el=document.createElement('div');el.id='ldp';el.setAttribute('role','status');
+el.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:8px;z-index:99999;background:rgba(0,0,0,.68);color:#fff;font:700 12px/1 sans-serif;padding:6px 10px;border-radius:14px;transition:opacity .4s;pointer-events:none';
+el.textContent='読み込み中 0%';
+function mount(){if(!el.parentNode)document.body.appendChild(el)}
+if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount);
+var failed=false,s1done=false,s2started=false,s2done=false;
+function pct(){var p=Math.min(s2done?100:99,Math.floor(got/tot*100));return p}
+function show(){if(failed)return;el.textContent='読み込み中 '+pct()+'%'}
+function fail(src){failed=true;el.style.pointerEvents='auto';el.style.background='#d9534f';el.textContent='読み込み失敗（タップで再読み込み）';el.onclick=function(){location.reload()};console.error('[loader] failed:',src)}
+function load(list,done){var n=list.length,k=0;if(!n){done();return}
+list.forEach(function(it){var s=document.createElement('script');s.src=it[0];s.async=false;
+s.onload=function(){got+=it[1];show();if(++k==n)done()};
+s.onerror=function(){got+=it[1];fail(it[0]);if(++k==n)done()};document.head.appendChild(s)})}
+window.__s2=false;window.__s2q=[];
+window.onStage2=function(f){if(window.__s2)f();else window.__s2q.push(f)};
+window.startStage2=function(){if(s2started)return;s2started=true;
+load(S2,function(){s2done=true;window.__s2=!failed;show();
+var q=window.__s2q;window.__s2q=[];q.forEach(function(f){try{f()}catch(e){console.error(e)}});
+if(!failed){el.textContent='読み込み 100%';setTimeout(function(){el.style.opacity=0;setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el)},500)},500)}})};
+load(S1,function(){s1done=true;
+setTimeout(function(){window.startStage2()},6000)})   /* 保険：何かの理由で初期画面の起動が遅れても、6秒後には2段階目を読み始める */
+})();
+</script>
 </body></html>
