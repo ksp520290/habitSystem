@@ -6,7 +6,7 @@
    ・競合：他の端末が更新済み＋この端末にも未同期の変更がある場合は、確認ダイアログで選ぶ。
    ・同期でデータが置き換わった後は、1分間だけ画面下に「元に戻す」バーを出す。
    ===================================================================== */
-const SYNC_EX=new Set(['sync','team','notif','modal','ed','dd','dv','selDay','tab','mode','per','tag','tagT','st','tdy','xv','vw','vwMig','grp','showOff','skipOffer','rq','pen','stopCnt']);
+const SYNC_EX=new Set(['sync','team','notif','modal','ed','dd','dv','selDay','tab','mode','per','tag','tagT','st','tdy','xv','vw','vwMig','grp','showOff','skipOffer','rq','pen','stopCnt','tq']);
 const SYN={busy:false,t:null,err:'',snooze:0,und:null,ut:null,g:false,lastJson:''};
 const syncOn=()=>!!(S.sync&&S.sync.db&&S.sync.id&&S.sync.pw&&S.sync.uid);
 const syncAutoOn=()=>syncOn()&&S.sync.auto!==false;

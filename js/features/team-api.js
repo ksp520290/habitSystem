@@ -44,6 +44,7 @@ async posts(){const t=T(),o=await http(t.db,base()+'/posts','GET',undefined,'?or
 for(const id of Object.keys(o)){try{const p=await unseal(t.tid,t.pw,o[id].c);
 out.push({id,uid:String(p.u||''),name:String(p.n||'メンバー').slice(0,12),icon:icoNorm(p.i),t:String(p.t||''),img:p.img||'',day:p.day||'',tm:p.tm||'',ed:p.ed?1:0,st:Object.values(o[id].st||{}).map(String)})}catch(e){}}
 return out.sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0)},
+async delPost(pid){const t=T();await http(t.db,base()+'/posts/'+encodeURIComponent(pid),'DELETE')},
 async editPost(pid,obj){const t=T();await http(t.db,base()+'/posts/'+encodeURIComponent(pid)+'/c','PUT',await seal(t.tid,t.pw,obj))},
 async stamp(pid,e){const t=T();await http(t.db,base()+'/posts/'+pid+'/st','POST',e)}}})();
 /* チームへ共有する森：画像の樹種・段階は容量が増えすぎないよう、小さいものだけ画像のまま共有し（1枚10KB以下・合計26KB以下・最大8種）、超える分は代替絵文字にする */
@@ -55,3 +56,21 @@ const f=S.forest.slice(-36).map(x=>{if(typeof x=='string')return{e:tokShare(x,''
 const tk=fTok(x),sd=isDataImg(tk),key=sd?'st:'+String(x.tr).replace(/\W/g,'').slice(0,14)+':'+x.stg:'',fb=sd?(STG[x.stg]||'🌳'):(isTreeTok(tk)?treeFb(tk):'🌳');
 const o={e:tokShare(tk,key,fb),n:x.n||'',at:x.at||0,kind:x.kind||'',min:x.min||0,tags:(x.tags||(x.tag?[x.tag]:[])).slice(0,4)};
 if(x.kind=='daily'){o.rate=x.rate;o.stg=x.stg;o.prov=x.prov?1:0}return o});return{f,ti}}
+
+/* =====================================================================
+   オフライン投稿のキュー（S.tq）
+   ・オフラインでチームに投稿したら、本文・「投稿ボタンを押した時点の日付と時刻」をローカルに保存する。
+   ・ネットワークが戻ったら（onlineイベント／30秒ごと／起動時）、保存した日時のまま自動送信する。
+   ・端末間同期には含めない（SYNC_EX に tq）。複数端末から二重に送られないようにするため。
+   ===================================================================== */
+let TQBUSY=false;
+const isNetErr=e=>!navigator.onLine||/接続できません/.test((e&&e.message)||'');
+function tqAdd(q){if(!Array.isArray(S.tq))S.tq=[];S.tq.push(Object.assign({qid:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)},q));save()}
+async function tqFlush(){if(TQBUSY||!ready||TUTSB||!teamOn()||!Array.isArray(S.tq)||!S.tq.length||!navigator.onLine)return;TQBUSY=true;let n=0;
+try{for(const q of S.tq.slice()){
+try{const r=await TeamAPI.post({u:S.team.uid,n:S.team.name||'ゲスト',i:isImgIc(S.team.icon)?'🙂':(S.team.icon||'🙂'),t:q.t,img:q.img||'',day:q.day,tm:q.tm});
+if(q.study)schedRv(r&&r.name,q.t,q.at);S.tq=S.tq.filter(x=>x.qid!=q.qid);n++;save()}
+catch(e){if(isNetErr(e))break;q.fail=(q.fail||0)+1;if(q.fail>=3){S.tq=S.tq.filter(x=>x.qid!=q.qid);toast('送信できない投稿を破棄しました：'+e.message)}save();break}}}
+finally{TQBUSY=false}
+if(n){toast('📶 オフライン中の投稿を'+n+'件送信しました');try{await teamPull(true)}catch(e){}if(S.tab=='team'&&!S.modal&&!SC.n)render()}}
+addEventListener('online',()=>{setTimeout(tqFlush,800)});

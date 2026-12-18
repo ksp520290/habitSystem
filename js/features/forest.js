@@ -13,7 +13,7 @@ const tags=Object.keys(tc).sort((a,b)=>tc[b]-tc[a]),tv=tc[S.fv]?S.fv:'',pr=['mo'
 const mo0=new Date(today.getFullYear(),today.getMonth(),1).getTime(),wk0=new Date(today.getFullYear(),today.getMonth(),today.getDate()).getTime()-6*864e5;
 const inP=x=>{if(pr=='all')return true;const at=x&&typeof x=='object'?x.at:0;return !!at&&at>=(pr=='mo'?mo0:wk0)};
 const sel=all.filter(o=>(!tv||fTags(o.x).includes(tv))&&inP(o.x)),list=sel.map(o=>o.x),idx=sel.map(o=>o.i),dead=list.filter(x=>x&&typeof x=='object'&&(x.kind=='abort'||x.e=='🪵')).length;
-return `<div class="card"><div class="row"><b class="sp">🌳 ${tv?esc(tv)+'の森':'自分の森'}</b><div class="seg">${FPER.map(q=>`<button class="${pr==q[0]?'on':''}" onclick="setFp('${q[0]}')">${q[1]}</button>`).join('')}</div></div>
+return `<div class="card"><div class="row"><b class="sp">🌳 ${tv?esc(tv)+'の森':'あなたの森'}</b><div class="seg">${FPER.map(q=>`<button class="${pr==q[0]?'on':''}" onclick="setFp('${q[0]}')">${q[1]}</button>`).join('')}</div></div>
 <div class="chips" style="margin-top:6px"><button class="chip ${tv?'':'on'}" onclick="setFv('')">🌳 すべて ${all.length}</button>${tags.map(t=>`<button class="chip ${tv==t?'on':''}" data-t="${esc(t)}" onclick="setFv(this.dataset.t)">#${esc(t)} ${tc[t]}</button>`).join('')}</div>
 <div class="sm" style="margin:4px 0">${list.length}本${lv.length?'（今日の暫定の木を含む）':''}${dead?'（うち枯れ木'+dead+'本）':''} ・ 木をタップすると、達成したタスクがわかります${list.length>36?' ・ 最新36本を表示':''}</div>${list.length?forestSvg(list,0,idx):'<p class="sm" style="text-align:center;padding:30px 0">この条件の木はまだありません</p>'}</div>`}
 function treeModal(x,back,ti){const o=typeof x=='object'&&x?x:null,dead=o?o.kind=='abort'||o.e=='🪵':x=='🪵',dt=o&&o.at?new Date(o.at):null,

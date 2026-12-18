@@ -15,6 +15,8 @@ const daysLabel=r=>!r.days||!r.days.length||r.days.length>=7?'毎日':WDO.filter
 const tagsOf=x=>x&&x.tags&&x.tags.length?x.tags:['未分類'];
 const allTags=()=>[...new Set([...S.R,...S.T].flatMap(tagsOf))];
 const MULTI_TAG='反復',STUDY_TAG='継続';
+/* 一覧に表示するハッシュタグは先頭の1つだけ（内部データには全タグを保持） */
+const tagShow=x=>tagsOf(x).slice(0,1);
 const isMulti=r=>!!r&&tagsOf(r).includes(MULTI_TAG);   // ルーティーンは「反復」タグ付きだけ1日に複数回達成できる
 const isStudyBgm=x=>!!x&&tagsOf(x).some(t=>t==STUDY_TAG||t=='勉強');   // 勉強／継続タグ付きは作業BGMに勉強用.mp3
 const isStudy=x=>!!x&&tagsOf(x).includes(STUDY_TAG);   // 「継続」タグ付きは完了時にグループへ自動投稿

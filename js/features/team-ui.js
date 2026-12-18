@@ -20,16 +20,16 @@ function tmForm(){let db=TEAM_DB_DEFAULT||($('#tdb')?$('#tdb').value.trim().repl
 if(!/^https:\/\/[^\s\/]+/.test(db||''))throw new Error('サーバーURL（https://…）を入力してください');
 return{db,name:($('#tnm').value.trim()||'ゲスト').slice(0,12),icon:ICV.ticpv||([...($('#tic').value.trim()||'🙂')][0]||'🙂')}}
 async function tmCreate(){try{const f=tmForm(),tn=($('#ttn').value.trim()||'チーム').slice(0,20);toast('作成中…');const r=await TeamAPI.create(f.db,tn);
-S.team={db:f.db,tid:r.tid,pw:r.pw,uid:'u_'+rndId(10),name:f.name,icon:f.icon,tname:tn};save();TP=[];TMEM={};TSIG='';await teamPush();S.modal=teamHtml();render();toast('チームを作成しました。IDとパスワードを仲間に共有してください')}
+S.tq=[];S.team={db:f.db,tid:r.tid,pw:r.pw,uid:'u_'+rndId(10),name:f.name,icon:f.icon,tname:tn};save();TP=[];TMEM={};TSIG='';await teamPush();S.modal=teamHtml();render();toast('チームを作成しました。IDとパスワードを仲間に共有してください')}
 catch(e){uiAlert(e.message)}}
 async function tmJoin(){try{const f=tmForm(),tid=$('#ttid').value.trim().toUpperCase(),pw=$('#tpw').value.trim().toUpperCase();
 if(!tid||!pw)return uiAlert('チームIDとパスワードを入力してください');toast('確認中…');const r=await TeamAPI.verify(f.db,tid,pw);
-S.team={db:f.db,tid,pw,uid:(S.team.uid&&S.team.tid==tid?S.team.uid:'u_'+rndId(10)),name:f.name,icon:f.icon,tname:r.name};save();TP=[];TMEM={};TSIG='';TLAST=0;
+if(S.team.tid!=tid)S.tq=[];S.team={db:f.db,tid,pw,uid:(S.team.uid&&S.team.tid==tid?S.team.uid:'u_'+rndId(10)),name:f.name,icon:f.icon,tname:r.name};save();TP=[];TMEM={};TSIG='';TLAST=0;
 await teamPush();await teamPull(true);S.modal='';render();toast('「'+r.name+'」に参加しました')}
 catch(e){uiAlert(e.message)}}
 function tmSaveProfile(){S.team.name=($('#tnm').value.trim()||'ゲスト').slice(0,12);S.team.icon=ICV.ticpv||[...($('#tic').value.trim()||'🙂')][0]||'🙂';save();teamPush().then(()=>teamPull(true)).then(()=>render());toast('保存しました')}
 async function tmLeave(){if(!await uiConfirm('このチームを抜けますか？（投稿は残り、自分の記録の共有が止まります）','抜ける'))return;
-try{await TeamAPI.delMe()}catch(e){}const T=S.team;S.team={db:T.db,tid:'',pw:'',uid:'',name:T.name,icon:T.icon,tname:''};TP=[];TMEM={};TSIG='';save();S.modal='';render();toast('チームを抜けました')}
+try{await TeamAPI.delMe()}catch(e){}const T=S.team;S.team={db:T.db,tid:'',pw:'',uid:'',name:T.name,icon:T.icon,tname:''};S.tq=[];TP=[];TMEM={};TSIG='';save();S.modal='';render();toast('チームを抜けました')}
 let PEDIT=null;
 function pEdit(key){const on=teamOn();let t='';
 if(on){const p=TP.find(x=>x.id==key);if(!p||p.uid!=S.team.uid)return;t=p.t}else{const p=S.P[key];if(!p||p.bot||p.u!='あなた')return;t=p.t}
@@ -41,3 +41,15 @@ else{const p=S.P[key];if(!p||p.bot||p.u!='あなた'){S.modal='';render();return
 S.modal='';PEDIT=null;render();if(teamOn())teamPull(true);toast('メッセージを編集しました')}
 function stamp(i){S.P[i].st.push(['👍','❤️','👏'][Math.floor(Math.random()*3)]);save();render()}
 function teamStamp(pid){const e=['👍','❤️','👏'][Math.floor(Math.random()*3)],p=TP.find(x=>x.id==pid);if(p)p.st.push(e);render();TeamAPI.stamp(pid,e).then(()=>teamPull(true)).catch(x=>toast(x.message))}
+
+/* ---------- 過去投稿の削除（自分の投稿だけ） ---------- */
+async function pDel(key){const on=teamOn();
+if(on&&String(key).startsWith('q:')){const qid=String(key).slice(2);if(!await uiConfirm('この送信待ちの投稿を取り消しますか？','取り消す'))return;S.tq=(S.tq||[]).filter(q=>q.qid!=qid);save();render();return}
+if(on){const p=TP.find(x=>x.id==key);if(!p||p.uid!=S.team.uid)return uiAlert('削除できるのは自分の投稿だけです');
+if(!await uiConfirm('この投稿を削除しますか？（チームのみんなからも消えます。元に戻せません）','削除'))return;
+try{await TeamAPI.delPost(key);TP=TP.filter(x=>x.id!=key);TSIG='';render();toast('投稿を削除しました');teamPull(true)}catch(e){uiAlert('削除できませんでした：'+e.message)}return}
+const p=S.P[key];if(!p||p.bot||p.u!='あなた')return;if(!await uiConfirm('この投稿を削除しますか？','削除'))return;
+S.P.splice(key,1);save();render();toast('投稿を削除しました')}
+/* 復習botの通知（この端末だけの記録）を削除。今日の分は、ToDoの「#復習」も一緒に消える */
+async function rvDel(id){const e=S.rr.find(v=>v.id==id);if(!e)return;if(!await uiConfirm('この復習通知を削除しますか？（この端末の記録だけが消えます）','削除'))return;
+if(e.tid)S.T=S.T.filter(t=>t.id!=e.tid);S.rr=S.rr.filter(v=>v.id!=id);save();render();toast('復習通知を削除しました')}

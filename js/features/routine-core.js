@@ -16,10 +16,10 @@ const lim=new Date(n);lim.setDate(lim.getDate()-90);for(const x in S.act){const[
 S.lastDay=k;today=n;save();return 1}
 function tog(id){if(S.ed)return;checkDay();const r=S.R.find(x=>x.id==id);if(!r||!isDue(r,today))return;
 if(r.done&&!isMulti(r)){toast('✅ 今日はもう達成済みです（1日に複数回達成できるのは「反復」タグの習慣だけ）');return}
-const first=!r.done;r.c=(r.c||0)+1;if(first){r.done=1;r.st++;S.coins+=5}actInc('rt');cumAdd('rt',r,1);studyPost(r);syncToday();save();render();dailyToast()}
+const nm=nudgeIs('R',id),first=!r.done;r.c=(r.c||0)+1;if(nm)nudgeCool();if(first){r.done=1;r.st++;S.coins+=5}actInc('rt');cumAdd('rt',r,1);studyPost(r);syncToday();save();render();dailyToast()}
 function untog(id){const r=S.R.find(x=>x.id==id);if(!r||!(r.c>0))return;r.c--;actInc('rt',-1);cumAdd('rt',r,-1);
 if(r.c==0&&r.done){r.done=0;r.st=Math.max(0,r.st-1);S.coins=Math.max(0,S.coins-5)}syncToday();save();render()}
-function togT(id){if(S.ed)return;checkDay();const t=S.T.find(x=>x.id==id);if(!t)return;if(!t.c){t.done=1;t.st++}t.c=(t.c||0)+1;actInc('tk');cumAdd('tk',t,1);studyPost(t);save();render();dailyToast()}
+function togT(id){if(S.ed)return;checkDay();const t=S.T.find(x=>x.id==id);if(!t)return;const nm=!t.c&&nudgeIs('T',id);if(nm)nudgeCool();if(!t.c){t.done=1;t.st++}t.c=(t.c||0)+1;actInc('tk');cumAdd('tk',t,1);studyPost(t);save();render();dailyToast()}
 function untogT(id){const t=S.T.find(x=>x.id==id);if(!t||!(t.c>0))return;t.c--;actInc('tk',-1);cumAdd('tk',t,-1);if(t.c==0){t.done=0;t.st=Math.max(0,t.st-1)}save();render()}
 function r_alt(id){const r=S.R.find(x=>x.id==id);r.useAlt=!r.useAlt;render()}
 

@@ -25,18 +25,18 @@ if(t&&NTFUI.perm()==='granted')NTFUI.showItem(HabitNotify.reviewItem(S,t));else 
 
 /* ---------- 表示用メッセージの組み立て ---------- */
 function teamItems(on){const tk=kd(today),yk=ykey(),it=[];
-const posts=on?TP.map(p=>Object.assign({},p,{day:p.day||tk})):S.P.map((p,i)=>({idx:i,uid:p.bot?'bot':p.u=='あなた'?'me':'demo:'+p.u,name:p.u,icon:p.bot?'🐱':p.u=='あなた'?(S.team.icon||'🙂'):'🙂',t:p.t,img:p.img,tm:p.tm,st:p.st,bot:p.bot,lid:p.lid,ed:p.ed,day:p.day||(p.d=='td'?tk:yk)}));
+const posts=on?TP.map(p=>Object.assign({},p,{day:p.day||tk})).concat((S.tq||[]).map(q=>({id:'q:'+q.qid,uid:S.team.uid,name:S.team.name||'ゲスト',icon:S.team.icon||'🙂',t:q.t,img:'',tm:q.tm,st:[],day:q.day,pend:1}))):S.P.map((p,i)=>({idx:i,uid:p.bot?'bot':p.u=='あなた'?'me':'demo:'+p.u,name:p.u,icon:p.bot?'🐱':p.u=='あなた'?(S.team.icon||'🙂'):'🙂',t:p.t,img:p.img,tm:p.tm,st:p.st,bot:p.bot,lid:p.lid,ed:p.ed,day:p.day||(p.d=='td'?tk:yk)}));
 posts.forEach((p,i)=>it.push({k:'post',day:p.day,ts:dayStart(p.day)+hm2ms(p.tm)+i,p}));
 S.rr.forEach((e,i)=>it.push({k:'rv',day:kd(new Date(e.at)),ts:e.at,e,i}));
 it.push({k:'rep',day:tk,ts:dayStart(tk),live:1});
 Object.keys(S.hist).forEach(d=>{if(d==tk)return;const h=S.hist[d];if(!h||!h.t)return;if(dayStart(d)<Date.now()-14*864e5)return;it.push({k:'rep',day:d,ts:dayStart(d)+86399000,h})});
 return it}
-function teamPostHtml(p,on){return `<div class="post">${p.bot?`<div style="font-size:28px">🐱</div>`:`<button class="av" onclick="memberOpen('${esc(p.uid)}')" title="${esc(p.name)}のプロフィール">${icoHtml(icOf(p))}</button>`}<div class="bub"><div class="sm row"><span class="sp">${esc(p.name)} ${esc(p.tm)}${p.ed?' （編集済み）':''}</span>${(on?(!p.bot&&p.uid&&p.uid==S.team.uid):(!p.bot&&p.uid=='me'))?`<button class="chip" onclick="pEdit(${on?`'${esc(p.id)}'`:p.idx})">✏️ 編集</button>`:''}</div>${safeImg(p.img)?`<img src="${esc(safeImg(p.img))}">`:''}${esc(p.t)}<div style="margin-top:4px">${p.st.map(esc).join(' ')} ${p.bot?'':`<button class="chip" onclick="${on?`teamStamp('${esc(p.id)}')`:`stamp(${p.idx})`}">👍 ❤️</button>`}</div></div></div>`}
+function teamPostHtml(p,on){return `<div class="post">${p.bot?`<div style="font-size:28px">🐱</div>`:`<button class="av" onclick="memberOpen('${esc(p.uid)}')" title="${esc(p.name)}のプロフィール">${icoHtml(icOf(p))}</button>`}<div class="bub"><div class="sm row"><span class="sp">${esc(p.name)} ${esc(p.tm)}${p.ed?' （編集済み）':''}</span>${p.pend?`<span class="chip">⏳ 送信待ち</span><button class="chip" onclick="pDel('${esc(p.id)}')">🗑 取り消し</button>`:(on?(!p.bot&&p.uid&&p.uid==S.team.uid):(!p.bot&&p.uid=='me'))?`<button class="chip" onclick="pEdit(${on?`'${esc(p.id)}'`:p.idx})">✏️ 編集</button><button class="chip" onclick="pDel(${on?`'${esc(p.id)}'`:p.idx})">🗑 削除</button>`:''}</div>${safeImg(p.img)?`<img src="${esc(safeImg(p.img))}">`:''}${esc(p.t)}<div style="margin-top:4px">${p.st.map(esc).join(' ')} ${(p.bot||p.pend)?'':`<button class="chip" onclick="${on?`teamStamp('${esc(p.id)}')`:`stamp(${p.idx})`}">👍 ❤️</button>`}</div></div></div>`}
 /* 復習bot：今日＝未達成は水色／達成は青、昨日以前＝達成は緑／未達成は水色 */
 function rvBubbleHtml(x){const e=x.e,td=x.day==kd(today),tgt=e.tid?S.T.find(t=>t.id==e.tid):null,ok=td?!!(tgt&&tgt.c>0):!!e.ok;
 const cls=td?(ok?'rvb-blue':'rvb-sky'):(ok?'rvb-green':'rvb-sky'),d=new Date(e.at);
 const st=td?(ok?'✅ ToDoで達成済み':(e.del?'ToDoは削除されました':'ToDoの「#復習」で達成できます')):(ok?'✅ 達成しました':'⬜ 未達成');
-return `<div class="post"><div style="font-size:28px">📚</div><div class="bub ${cls}" data-rv="${esc(e.id)}"><div class="sm row"><span class="sp">🤖 復習bot ${pad(d.getHours())}:${pad(d.getMinutes())}</span>${e.rd?'':`<button class="chip" onclick="rvRead(${x.i})">既読</button>`}</div>
+return `<div class="post"><div style="font-size:28px">📚</div><div class="bub ${cls}" data-rv="${esc(e.id)}"><div class="sm row"><span class="sp">🤖 復習bot ${pad(d.getHours())}:${pad(d.getMinutes())}</span>${e.rd?'':`<button class="chip" onclick="rvRead(${x.i})">既読</button>`}<button class="chip" onclick="rvDel('${esc(e.id)}')">🗑 削除</button></div>
 <b>${e.an?'【'+esc(e.an)+'】':''}${esc(e.tp||rvTopic(e.t))}を${RV_MIN}分復習する</b><div class="sm">${e.n}日後の復習 ・ ${st}</div><div class="sm">投稿「${esc(String(e.t||'').slice(0,28))}」</div></div></div>`}
 /* 報告bot：今日の達成状況（その場の集計）／過去の日の達成状況（記録から） */
 function repBubbleHtml(x){let msg,pct='';
