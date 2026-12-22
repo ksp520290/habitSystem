@@ -35,7 +35,7 @@ S.stageSet[k]=[0,1,2,3].map(i=>{const v=a[i];return typeof v=='string'&&(isDataI
 if(!BASE_TREES.concat(S.customTrees).some(t=>t[0]==S.sel))S.sel='🌸';
 if(!S.notif||typeof S.notif!='object'||Array.isArray(S.notif))S.notif={on:false,times:['08:00','20:00']};
 S.notif.on=!!S.notif.on;if(!Array.isArray(S.notif.times))S.notif.times=['08:00','20:00'];S.notif.times=S.notif.times.filter(t=>/^\d{1,2}:\d{2}$/.test(t)).slice(0,3);   // 通知：まとめ通知の時刻
-if(!S.dictFade||typeof S.dictFade!='object'||Array.isArray(S.dictFade))S.dictFade={mode:'normal',sec:0.3};S.dictFade.mode=['out','in'].includes(S.dictFade.mode)?S.dictFade.mode:'normal';S.dictFade.sec=Math.min(5,Math.max(0.05,+S.dictFade.sec||0.3));   // 音読のフェード表示
+if(!S.dictFade||typeof S.dictFade!='object'||Array.isArray(S.dictFade))S.dictFade={mode:'normal',sec:0.1};S.dictFade.mode=['out','in'].includes(S.dictFade.mode)?S.dictFade.mode:'normal';S.dictFade.sec=Math.min(5,Math.max(0.05,+S.dictFade.sec||0.1));   // 音読のフェード表示
 if(!Array.isArray(S.reg))S.reg=[];S.reg=S.reg.filter(x=>x&&['sleep','neglect','other'].includes(x.r)&&+x.at).map(x=>({id:String(x.id||'rg'+x.at),at:+x.at,day:String(x.day||''),r:x.r,tx:String(x.tx||'').slice(0,80),n:String(x.n||'').slice(0,40)})).slice(-500);   // 過去の反省（報告しなかった理由）
 if(!Array.isArray(S.tq))S.tq=[];S.tq=S.tq.filter(q=>q&&typeof q.t=='string'&&q.qid&&q.day&&q.tm).slice(0,50);   // オフライン投稿のキュー
 if(!Array.isArray(S.anchors))S.anchors=[];S.anchors=S.anchors.filter(a=>typeof a=='string'&&a).slice(0,12);if(typeof S.rvAnchor!='string')S.rvAnchor='';   // 習慣トリガー（既存の日常習慣）
