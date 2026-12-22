@@ -11,7 +11,7 @@ return `<div class="card"><b>⚙ 設定・連携</b><div style="margin-top:6px">
 <p class="sm">時間は習慣ごとに前回の設定を覚えています。<br>今日の途中停止：${stopToday()}回（${PEN_FREE+1}回目以降は${PEN_MIN}分間タイマーをロック／${PEN_COST}🪙で解除）</p>`)
 +a('f','🎧 音読のフェード表示',`<p class="sm" style="margin:0 0 6px">音読画面で、読み上げる文章の文字を徐々に消す／あとから表示するモードです。音声とは厳密に同期せず、1文字あたりの秒数で動きます。</p>
 <div class="row" style="gap:6px">${[['normal','通常'],['out','フェードアウト'],['in','フェードイン']].map(m=>`<button class="chip ${S.dictFade.mode==m[0]?'on':''}" onclick="S.dictFade.mode='${m[0]}';save();render()">${m[1]}</button>`).join('')}</div>
-<div class="row" style="margin-top:10px"><span class="sp">1文字あたりの秒数</span><input type="number" min="0.05" max="5" step="0.05" style="width:80px;text-align:right" value="${S.dictFade.sec}" onchange="S.dictFade.sec=Math.round(Math.min(5,Math.max(0.05,+this.value||0.3))*100)/100;save();render()"><span class="sm">秒（既定 0.3）</span></div>
+<div class="row" style="margin-top:10px"><span class="sp">1文字あたりの秒数</span><input type="number" min="0.05" max="5" step="0.05" style="width:80px;text-align:right" value="${S.dictFade.sec}" onchange="S.dictFade.sec=Math.round(Math.min(5,Math.max(0.05,+this.value||0.1))*100)/100;save();render()"><span class="sm">秒（既定 0.3）</span></div>
 <p class="sm" style="margin:6px 0 0">音読画面の教材タイトル行の右横でも変えられます。</p>`)
 +a('n','🔔 通知設定',ntfSettingsHtml())
 +a('m','💬 自分への一言・未達成リマインド',mottoHtml())
@@ -23,7 +23,9 @@ return `<div class="card"><b>⚙ 設定・連携</b><div style="margin-top:6px">
 <div class="row" style="margin-top:6px"><button class="btn sp" onclick="dl('habit-forest-'+iso(kd(new Date()))+'.json',JSON.stringify(snapExport(),null,1),'application/json')">⬇ JSONファイル保存</button><button class="btn g sp" onclick="$('#jf').click()">⬆ JSONファイル読込</button><input type="file" id="jf" accept=".json,application/json" hidden onchange="rdAny(this)"></div>
 <div class="sm" style="margin-top:12px"><b>ZIP</b>（音読ディクテーションの音源・読書記録・日記・ルーティーン・森・設定をすべて含む）</div>
 <div class="row" style="margin-top:6px"><button class="btn sp" onclick="exportZip()">⬇ ZIPで出力</button><button class="btn g sp" onclick="$('#zf').click()">⬆ ZIPから復元</button><input type="file" id="zf" accept=".zip,application/zip,.json,application/json" hidden onchange="rdAny(this)"></div>`)
-+a('t','🌱 樹種の追加・成長段階の指定',`<div class="sm"><b>樹種を追加</b>（絵文字、または画像ファイル）</div><label class="sm">絵文字（画像を選んだ場合は「代替絵文字」。チームへ共有しきれないときなどに使われます）</label>${icPickerHtml('te','','tepv',8)}<label class="sm">樹種名</label><input id="tn" placeholder="シダ" maxlength="12"><label class="sm">必要コイン数（0で無料）</label><input id="tc" type="number" min="0" value="0"><button class="btn" style="width:100%;margin-top:8px" onclick="addTree()">樹種を追加</button><p class="sm">追加した樹種は「あなたの森」の図鑑・ショップに並びます（現在 ${S.customTrees.length} 件）。画像は96px四方に縮小して端末内に保存され、バックアップ（JSON/ZIP）にも含まれます。</p>${stageDesignerHtml()}<p class="sm">📤 チームへの共有：森の画像は容量を抑えるため、1枚あたり約10KB以下・合計約26KB以下・最大8種までを画像のまま共有し、それを超える分は代替絵文字（段階の画像は共通の絵文字）で表示されます。</p>`)
++a('t','🌱 樹種設定',treeTabs(`<div class="sm"><b>樹種を追加</b>（絵文字、または画像ファイル）</div><label class="sm">絵文字（画像を選んだ場合は「代替絵文字」。チームへ共有しきれないときなどに使われます）</label>${icPickerHtml('te','','tepv',8)}<label class="sm">樹種名</label><input id="tn" placeholder="シダ" maxlength="12"><label class="sm">必要コイン数（0で無料）</label><input id="tc" type="number" min="0" value="0"><button class="btn" style="width:100%;margin-top:8px" onclick="addTree()">樹種を追加</button><p class="sm">追加した樹種は「あなたの森」の図鑑・ショップに並びます（現在 ${S.customTrees.length} 件）。画像は96px四方に縮小して端末内に保存され、バックアップ（JSON/ZIP）にも含まれます。</p>`,stageDesignerHtml(),`<p class="sm">📤 チームへの共有：森の画像は容量を抑えるため、1枚あたり約10KB以下・合計約26KB以下・最大8種までを画像のまま共有し、それを超える分は代替絵文字（段階の画像は共通の絵文字）で表示されます。</p>`))
++a('z','📚 継続中のルーティーン・ToDo',kzHtml())
++a('r','📚 復習の通知時刻',`<input type="time" value="${S.rvTime||'06:00'}" onchange="S.rvTime=this.value||'06:00';save();rvCheck()"><p class="sm">当日分の復習をこの時刻にまとめて通知します。オフラインでも動きますが、アプリを完全に閉じている間は届かず、次に開いたときに通知します。</p>`)
 +a('y','🔄 端末間同期',syncSettingsHtml())
 +a('k','🎫 さぼり許容チケット',skipInfoHtml())
 +a('g','📝 過去の反省',regretHtml())

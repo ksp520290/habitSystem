@@ -47,9 +47,9 @@ async function pDel(key){const on=teamOn();
 if(on&&String(key).startsWith('q:')){const qid=String(key).slice(2);if(!await uiConfirm('この送信待ちの投稿を取り消しますか？','取り消す'))return;S.tq=(S.tq||[]).filter(q=>q.qid!=qid);save();render();return}
 if(on){const p=TP.find(x=>x.id==key);if(!p||p.uid!=S.team.uid)return uiAlert('削除できるのは自分の投稿だけです');
 if(!await uiConfirm('この投稿を削除しますか？（チームのみんなからも消えます。元に戻せません）','削除'))return;
-try{await TeamAPI.delPost(key);TP=TP.filter(x=>x.id!=key);TSIG='';render();toast('投稿を削除しました');teamPull(true)}catch(e){uiAlert('削除できませんでした：'+e.message)}return}
+try{await TeamAPI.delPost(key);rvCut(key);TP=TP.filter(x=>x.id!=key);TSIG='';render();toast('投稿を削除しました');teamPull(true)}catch(e){uiAlert('削除できませんでした：'+e.message)}return}
 const p=S.P[key];if(!p||p.bot||p.u!='あなた')return;if(!await uiConfirm('この投稿を削除しますか？','削除'))return;
-S.P.splice(key,1);save();render();toast('投稿を削除しました')}
+rvCut(p.lid);S.P.splice(key,1);save();render();toast('投稿を削除しました')}
 /* 復習botの通知（この端末だけの記録）を削除。今日の分は、ToDoの「#復習」も一緒に消える */
 async function rvDel(id){const e=S.rr.find(v=>v.id==id);if(!e)return;if(!await uiConfirm('この復習通知を削除しますか？（この端末の記録だけが消えます）','削除'))return;
-if(e.tid)S.T=S.T.filter(t=>t.id!=e.tid);S.rr=S.rr.filter(v=>v.id!=id);save();render();toast('復習通知を削除しました')}
+if(e.tid)S.T=S.T.filter(t=>t.id!=e.tid);rvCut(e.pid);S.rr=S.rr.filter(v=>v.id!=id);save();render();toast('復習通知を削除しました')}

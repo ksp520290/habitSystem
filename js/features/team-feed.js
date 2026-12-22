@@ -29,7 +29,7 @@ const posts=on?TP.map(p=>Object.assign({},p,{day:p.day||tk})).concat((S.tq||[]).
 posts.forEach((p,i)=>it.push({k:'post',day:p.day,ts:dayStart(p.day)+hm2ms(p.tm)+i,p}));
 S.rr.forEach((e,i)=>it.push({k:'rv',day:kd(new Date(e.at)),ts:e.at,e,i}));
 it.push({k:'rep',day:tk,ts:dayStart(tk),live:1});
-Object.keys(S.hist).forEach(d=>{if(d==tk)return;const h=S.hist[d];if(!h||!h.t)return;if(dayStart(d)<Date.now()-14*864e5)return;it.push({k:'rep',day:d,ts:dayStart(d)+86399000,h})});
+Object.keys(S.hist).forEach(d=>{if(d==tk||(S.hideRep||{})[d])return;const h=S.hist[d];if(!h||!h.t)return;if(dayStart(d)<Date.now()-14*864e5)return;it.push({k:'rep',day:d,ts:dayStart(d)+86399000,h})});
 return it}
 function teamPostHtml(p,on){return `<div class="post">${p.bot?`<div style="font-size:28px">🐱</div>`:`<button class="av" onclick="memberOpen('${esc(p.uid)}')" title="${esc(p.name)}のプロフィール">${icoHtml(icOf(p))}</button>`}<div class="bub"><div class="sm row"><span class="sp">${esc(p.name)} ${esc(p.tm)}${p.ed?' （編集済み）':''}</span>${p.pend?`<span class="chip">⏳ 送信待ち</span><button class="chip" onclick="pDel('${esc(p.id)}')">🗑 取り消し</button>`:(on?(!p.bot&&p.uid&&p.uid==S.team.uid):(!p.bot&&p.uid=='me'))?`<button class="chip" onclick="pEdit(${on?`'${esc(p.id)}'`:p.idx})">✏️ 編集</button><button class="chip" onclick="pDel(${on?`'${esc(p.id)}'`:p.idx})">🗑 削除</button>`:''}</div>${safeImg(p.img)?`<img src="${esc(safeImg(p.img))}">`:''}${esc(p.t)}<div style="margin-top:4px">${p.st.map(esc).join(' ')} ${(p.bot||p.pend)?'':`<button class="chip" onclick="${on?`teamStamp('${esc(p.id)}')`:`stamp(${p.idx})`}">👍 ❤️</button>`}</div></div></div>`}
 /* 復習bot：今日＝未達成は水色／達成は青、昨日以前＝達成は緑／未達成は水色 */
@@ -52,8 +52,9 @@ let h='';
 if(!on)h+=`<div class="card row"><span class="sp sm">🔗 いまは一人用のデモ表示です。別の端末の仲間とチームを組めます。</span><button class="btn" onclick="teamSetup()">チーム</button></div>`;
 else if(TERR)h+=`<div class="card sm" style="color:#d9534f">⚠ 同期できません：${esc(TERR)}</div>`;
 h+=`<div class="card"><div class="row"><b class="sp">${esc(on?(S.team.tname||'チーム'):'バランスのいい食事')}</b><select class="s" onchange="S.tdy=this.value;save();render()"><option value="td" ${v=='td'?'selected':''}>今日の達成状況</option><option value="past" ${v=='past'?'selected':''}>過去の達成状況</option></select><b>${n}/${tot}人</b>${on?`<button class="btn g" onclick="teamSetup()">⚙</button>`:''}</div>${on&&Object.keys(TMEM).length?`<div class="chips" style="margin-top:6px">${Object.keys(TMEM).map(u=>`<button class="chip" onclick="memberOpen('${u}')">${icoHtml(TMEM[u].icon,18)} ${esc(TMEM[u].name)}</button>`).join('')}</div>`:''}</div>`;
+if(v=='past')h+=histBar(sel,on);else HS=null;
 let last='';
 h+=sel.length?sel.map(x=>{let hd='';if(x.day!=last){last=x.day;hd=`<div class="dh">${dayLabel(x.day)}</div>`}
-return hd+(x.k=='post'?teamPostHtml(x.p,on):x.k=='rv'?rvBubbleHtml(x):repBubbleHtml(x))}).join(''):'<p class="sm" style="text-align:center">この期間のメッセージはまだありません</p>';
+return hd+histWrap(x,x.k=='post'?teamPostHtml(x.p,on):x.k=='rv'?rvBubbleHtml(x):repBubbleHtml(x),on)}).join(''):'<p class="sm" style="text-align:center">この期間のメッセージはまだありません</p>';
 h+=v=='td'?`<div class="card"><input id="pt" placeholder="達成報告を書く…" value="${esc(DRAFT)}" oninput="DRAFT=this.value"><div class="row" style="margin-top:6px"><input id="pi" type="file" accept="image/*" style="font-size:12px"><button class="btn" onclick="post()">投稿</button></div><label class="row sm" style="margin-top:6px"><input id="pst" type="checkbox" style="width:auto"> 📚 学習報告として投稿（1・3・7・14・28日後に復習の通知）</label></div>`:'<p class="sm" style="text-align:center">投稿は「今日の達成状況」の表示から行えます</p>';
 return h}

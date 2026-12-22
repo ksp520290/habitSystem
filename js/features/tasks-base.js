@@ -16,7 +16,7 @@ const tagsOf=x=>x&&x.tags&&x.tags.length?x.tags:['未分類'];
 const allTags=()=>[...new Set([...S.R,...S.T].flatMap(tagsOf))];
 const MULTI_TAG='反復',STUDY_TAG='継続';
 /* 一覧に表示するハッシュタグは先頭の1つだけ（内部データには全タグを保持） */
-const tagShow=x=>tagsOf(x).slice(0,1);
+const tagShow=x=>x.head&&tagsOf(x).includes(x.head)?[x.head]:tagsOf(x).slice(0,1);
 const isMulti=r=>!!r&&tagsOf(r).includes(MULTI_TAG);   // ルーティーンは「反復」タグ付きだけ1日に複数回達成できる
 const isStudyBgm=x=>!!x&&tagsOf(x).some(t=>t==STUDY_TAG||t=='勉強');   // 勉強／継続タグ付きは作業BGMに勉強用.mp3
 const isStudy=x=>!!x&&tagsOf(x).includes(STUDY_TAG);   // 「継続」タグ付きは完了時にグループへ自動投稿
@@ -36,8 +36,8 @@ return `<div class="dtbig">${it.map(a=>{const g=rateStage(a[1]);return `<div cla
 function plantTree(x,kind,isT){S.forest.push({e:S.sel,n:x.n,tags:tagsOf(x),rid:isT?null:x.id,tid:isT?x.id:null,at:Date.now(),kind})}   // 達成＝木を1本植える
 function unplant(key,id){for(let i=S.forest.length-1;i>=0;i--){const f=S.forest[i];if(f&&typeof f=='object'&&f[key]==id&&f.kind!='abort'){S.forest.splice(i,1);return}}}
 function cumAdd(kind,x,n){const c=S.cum;for(const t of tagsOf(x))c[kind][t]=Math.max(0,(c[kind][t]||0)+n);c.n[kind]=Math.max(0,(c.n[kind]||0)+n)}
-function tagPicker(sel,pin){const all=[...new Set([...(pin||[]),...allTags(),...sel])];
-return `<div class="row" id="tgp" style="flex-wrap:wrap;gap:6px;margin-bottom:6px">${all.map(t=>`<button type="button" class="chip ${sel.includes(t)?'on':''}" data-t="${esc(t)}" onclick="this.classList.toggle('on')">${esc(t)}</button>`).join('')}</div><input id="tgn" placeholder="新しいタグを追加（「、」や空白で区切って複数OK）">`}
+function tagPicker(sel,pin,head){const all=[...new Set([...(pin||[]),...allTags(),...sel])];
+return `<div class="row" id="tgp" style="flex-wrap:wrap;gap:6px;margin-bottom:6px">${all.map(t=>`<button type="button" class="chip ${sel.includes(t)?'on':''} ${t==head?'head':''}" data-t="${esc(t)}" onclick="tagTap(this)">${esc(t)}</button>`).join('')}</div><input id="tgn" placeholder="新しいタグを追加（「、」や空白で区切って複数OK）">`}
 function tgHelp(){const e=$('#tghelp');if(e)e.style.display=e.style.display=='none'?'block':'none'}
 function readTags(){const on=[...document.querySelectorAll('#tgp .chip.on')].map(b=>b.dataset.t),nw=($('#tgn').value||'').split(/[、,，\s]+/).map(s=>s.trim().slice(0,12)).filter(Boolean),t=[...new Set([...on,...nw])].slice(0,6);return t.length?t:['未分類']}
 function setTagF(k,t){S[k]=t;render()}

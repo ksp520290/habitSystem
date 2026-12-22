@@ -69,7 +69,7 @@ function tqAdd(q){if(!Array.isArray(S.tq))S.tq=[];S.tq.push(Object.assign({qid:'
 async function tqFlush(){if(TQBUSY||!ready||TUTSB||!teamOn()||!Array.isArray(S.tq)||!S.tq.length||!navigator.onLine)return;TQBUSY=true;let n=0;
 try{for(const q of S.tq.slice()){
 try{const r=await TeamAPI.post({u:S.team.uid,n:S.team.name||'ゲスト',i:isImgIc(S.team.icon)?'🙂':(S.team.icon||'🙂'),t:q.t,img:q.img||'',day:q.day,tm:q.tm});
-if(q.study)schedRv(r&&r.name,q.t,q.at);S.tq=S.tq.filter(x=>x.qid!=q.qid);n++;save()}
+if(q.study)schedRv(r&&r.name,q.t,q.at,q.study);S.tq=S.tq.filter(x=>x.qid!=q.qid);n++;save()}
 catch(e){if(isNetErr(e))break;q.fail=(q.fail||0)+1;if(q.fail>=3){S.tq=S.tq.filter(x=>x.qid!=q.qid);toast('送信できない投稿を破棄しました：'+e.message)}save();break}}}
 finally{TQBUSY=false}
 if(n){toast('📶 オフライン中の投稿を'+n+'件送信しました');try{await teamPull(true)}catch(e){}if(S.tab=='team'&&!S.modal&&!SC.n)render()}}

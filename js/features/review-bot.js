@@ -1,6 +1,6 @@
 /* ---------- 学習報告：復習の通知（1・3・7・14・28日後に、自分の投稿への返信として届く） ---------- */
 const RV_DAYS=[1,3,7,14,28],STUDY_RE=/英単語|単語|英語|英文|勉強|学習|暗記|復習|問題集|参考書|リスニング|音読|ディクテーション|読書|資格/;
-function schedRv(pid,t,at0){if(!pid)return;const at=at0||Date.now(),tp=rvTopic(t),an=rvAnchorNow();RV_DAYS.forEach(n=>S.rv.push({pid:String(pid),t:String(t).slice(0,60),n,due:at+n*864e5,tp,an}));save();NTFUI.request('review')}   // 復習を予約するとき、通知の許可もお願いする
+function schedRv(pid,t,at0,m){const src=m&&m.src;if(!pid||(src&&(S.kzStop||{})[src]))return;const at=at0||Date.now(),tp=rvTopic(t),an=rvAnchorNow();RV_DAYS.forEach(n=>S.rv.push({pid:String(pid),t:String(t).slice(0,60),n,due:at+n*864e5,tp,an,...(src?{src,sn:m.sn}:{})}));save();NTFUI.request('review')}   // 復習を予約するとき、通知の許可もお願いする
 function rvCheck(){if(!ready)return;const now=Date.now(),du=S.rv.filter(v=>v.due<=now);if(!du.length)return;
 du.sort((x,y)=>x.due-y.due).forEach((v,i)=>S.rr.unshift({id:'rv'+now.toString(36)+i,pid:v.pid,t:v.t,n:v.n,at:now,rd:0,tp:v.tp||rvTopic(v.t),an:v.an||''}));S.rv=S.rv.filter(v=>v.due>now);S.rr=S.rr.slice(0,200);rvSyncTodos();save();
 const m=du.length==1?'📚 復習のタイミングです（'+du[0].n+'日後）：'+du[0].t.slice(0,30):'📚 復習のタイミングです（'+du.length+'件）';rvNotify(m);toast('🤖 復習bot：復習のタイミングです（ToDoに追加しました）');if(!S.modal&&!SC.n)render()}
@@ -10,12 +10,12 @@ function rvReadAll(){S.rr.forEach(r=>r.rd=1);save();render()}
 async function sendPost(t,img,study){
 if(teamOn()){const day=kd(today),tm=hmNow(),at=Date.now();   // 投稿ボタンを押した時点の日時（オフラインのときはこの日時のまま後で送る）
 try{if(!navigator.onLine)throw new Error('サーバーに接続できません');
-const r=await TeamAPI.post({u:S.team.uid,n:S.team.name||'ゲスト',i:isImgIc(S.team.icon)?'🙂':(S.team.icon||'🙂'),t,img,day,tm});if(study)schedRv(r&&r.name,t,at);await teamPull(true);return}
-catch(e){if(!isNetErr(e))throw e;tqAdd({t,img:'',day,tm,at,study:!!study});return 'q'}}
-const lid='l'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);S.P.push({u:'あなた',d:'td',day:kd(today),t,img,tm:hmNow(),st:[],lid});if(study)schedRv(lid,t);save();render()}
+const r=await TeamAPI.post({u:S.team.uid,n:S.team.name||'ゲスト',i:isImgIc(S.team.icon)?'🙂':(S.team.icon||'🙂'),t,img,day,tm});if(study)schedRv(r&&r.name,t,at,study);await teamPull(true);return}
+catch(e){if(!isNetErr(e))throw e;tqAdd({t,img:'',day,tm,at,study:study||false});return 'q'}}
+const lid='l'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);S.P.push({u:'あなた',d:'td',day:kd(today),t,img,tm:hmNow(),st:[],lid});if(study)schedRv(lid,t,0,study);save();render()}
 /* 「継続」タグのタスクを完了したら、自動でグループに投稿（学習報告として復習通知も予約） */
-function autoPost(t){sendPost(t,'',true).then(r=>{toast(r=='q'?'📶 オフラインです。接続が戻ったら、いまの時刻で自動送信します':'📚 グループに自動投稿しました');if(S.tab=='team'&&!S.modal&&!SC.n)render()}).catch(e=>toast('グループへの自動投稿に失敗：'+e.message))}
-function studyPost(x,mn){if(TUTSB||!isStudy(x))return;if(!Array.isArray(S.rq))S.rq=[];S.rq.push({n:x.n,mn:mn||0});save();   // 報告する前に「学習範囲」を入力するポップアップを出す（render()で順番に表示）
+function autoPost(t,m=true){sendPost(t,'',m).then(r=>{toast(r=='q'?'📶 オフラインです。接続が戻ったら、いまの時刻で自動送信します':'📚 グループに自動投稿しました');if(S.tab=='team'&&!S.modal&&!SC.n)render()}).catch(e=>toast('グループへの自動投稿に失敗：'+e.message))}
+function studyPost(x,mn){if(TUTSB||!isStudy(x))return;if(!Array.isArray(S.rq))S.rq=[];S.rq.push({n:x.n,mn:mn||0,src:(S.T.includes(x)?'T:':'R:')+x.id});save();   // 報告する前に「学習範囲」を入力するポップアップを出す（render()で順番に表示）
 setTimeout(()=>{if(S.rq.length&&!S.modal&&!SC.n)render()},60)}
 /* 継続タグの自動報告：学習範囲が空のあいだは「報告する」を押せない。「報告しない」なら理由を選ぶ（理由はチームに送らず、この端末にだけ保存） */
 let RQSTEP=0;   // 0＝報告の確認 ／ 1＝報告しない理由の選択
@@ -31,7 +31,7 @@ function rqGo(y){const el=$('#rqr'),rg=el?el.value.trim():'';
 if(!y){RQSTEP=1;S.modal=rqHtml();render();return}
 if(!rg)return;   // 学習範囲が空のときは報告できない
 const q=S.rq.shift();RQSTEP=0;S.modal='';save();
-if(q)autoPost('📚 「'+q.n+'」を完了しました！'+(q.mn?'（'+q.mn+'分）':'')+' 範囲：'+rg+' #'+STUDY_TAG);render()}
+if(q)autoPost('📚 「'+q.n+'」を完了しました！'+(q.mn?'（'+q.mn+'分）':'')+' 範囲：'+rg+' #'+STUDY_TAG,q.no?false:q.src?{src:q.src,sn:q.n}:true);render()}
 function rgPick(r){const q=S.rq[0];if(!q)return;let tx='';if(r=='other'){tx=($('#rgt').value||'').trim().slice(0,80);if(!tx)return uiAlert('理由を入力してください')}
 if(!Array.isArray(S.reg))S.reg=[];S.reg.push({id:'rg'+Date.now().toString(36),at:Date.now(),day:kd(today),r,tx,n:String(q.n||'').slice(0,40)});S.reg=S.reg.slice(-500);
 S.rq.shift();RQSTEP=0;S.modal='';save();render();toast('理由を保存しました（この端末だけに残ります）')}
