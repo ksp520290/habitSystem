@@ -777,11 +777,11 @@ const DictationSystem = (() => {
   const FADE_MODES = [["normal", "通常"], ["out", "フェードアウト"], ["in", "フェードイン"]];
   function fadeCfg() {
     const f = GameState.getState().dictFade || {};
-    const sec = Math.min(5, Math.max(0.05, +f.sec || 0.3));
+    const sec = Math.min(5, Math.max(0.05, +f.sec || 0.1));
     return { mode: ["out", "in"].includes(f.mode) ? f.mode : "normal", sec: Math.round(sec * 100) / 100 };
   }
   function fadeSet(patch) {
-    GameState.update((st) => { st.dictFade = Object.assign({ mode: "normal", sec: 0.3 }, st.dictFade || {}, patch); });
+    GameState.update((st) => { st.dictFade = Object.assign({ mode: "normal", sec: 0.1 }, st.dictFade || {}, patch); });
   }
 
   /* ============================================================
@@ -799,7 +799,7 @@ const DictationSystem = (() => {
       type: "number", min: "0.05", max: "5", step: "0.05", value: String(fadeCfg().sec),
       class: "dict-fade-sec", "aria-label": "1文字あたりの秒数",
       onchange: () => {
-        const v = Math.min(5, Math.max(0.05, +secInput.value || 0.3));
+        const v = Math.min(5, Math.max(0.05, +secInput.value || 0.1));
         secInput.value = String(Math.round(v * 100) / 100);
         fadeSet({ sec: Math.round(v * 100) / 100 });
       },
@@ -851,8 +851,8 @@ const DictationSystem = (() => {
         if (!fadeItems) return;
         const t = Math.max(0, clock());
         items.forEach((it) => it.sp.forEach((s, i) => {
-          const k = it.off + i;
-          const o = cfg.mode === "out" ? 1 - (t - k * cfg.sec) / cfg.sec : (t - FADE_IN_LEAD - k * cfg.sec) / cfg.sec;
+          const u = t - (it.start != null ? it.start : it.off * cfg.sec);
+          const o = cfg.mode === "out" ? 1 - (u - i * cfg.sec) / cfg.sec : (u - i * cfg.sec) / cfg.sec;
           s.style.opacity = String(Math.max(0, Math.min(1, o)));
         }));
         fadeRaf = requestAnimationFrame(step);
@@ -890,7 +890,7 @@ const DictationSystem = (() => {
         rewardNote.textContent = "";
         highlight(null);
         let off = 0;
-        const items = set.sentences.map((s, i) => { const it = { el: textEls[i], text: s.text, off }; off += [...s.text].length; return it; });
+        const items = set.sentences.map((s, i) => { const it = { el: textEls[i], text: s.text, off, start: s.audio ? s.audio.start : null }; off += [...s.text].length; return it; });
         player.playRange(originalFile, 0, null);
         startFade(items, () => audioEl.currentTime);
       },
