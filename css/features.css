@@ -52,3 +52,8 @@
 .dict-quiz-sentence{white-space:pre-wrap;line-height:1.9;margin:0}
 .dict-blank{display:inline-block;min-width:3ch;border-bottom:2px solid var(--pri,#2e7d4f);text-align:center;vertical-align:baseline;padding:0 2px}
 .dict-blank.is-revealed{color:var(--pri,#2e7d4f);font-weight:700}
+.chip.head{background:#ffd93d!important;color:#222!important}
+.shop [data-tr]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+
+.selbox{width:22px;height:22px;flex:none}
+.card.ed:has(.selbox:checked),.tile.ed:has(.selbox:checked){outline:3px solid #2e7d4f}
