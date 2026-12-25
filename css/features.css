@@ -57,3 +57,17 @@
 
 .selbox{width:22px;height:22px;flex:none}
 .card.ed:has(.selbox:checked),.tile.ed:has(.selbox:checked){outline:3px solid #2e7d4f}
+
+/* ver.8.6 */
+.kzr>.sp{flex:1 1 calc(100% - 40px);min-width:0;overflow-wrap:anywhere}
+.kzr>.btn{white-space:nowrap}
+.rv86{display:block;width:100%;text-align:left;border:0;border-radius:12px;padding:12px;margin:8px 0;color:#123;background:#bfe8ff;overflow-wrap:anywhere}
+.rv86.ok{background:#bdeac0}
+.rvm{border-bottom:1px solid var(--bd);padding:8px 0}
+.rvm-l{display:flex;gap:10px;align-items:center;min-height:40px;margin:4px 0;padding:0 6px;border-radius:8px}
+.rvm-l input{width:22px;height:22px;flex:none}
+.rvm-l button{flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;font:inherit;font-weight:700;overflow-wrap:anywhere}
+.rvm-w{background:#ffe9a8!important;color:#4a3800!important}
+.rvm-p{background:#d9ccff!important;color:#2d1a66!important}
+.rvm-del{width:100%;background:#d9534f}
+.rvm-del:disabled{opacity:.45}
