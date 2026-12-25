@@ -2,8 +2,8 @@
 const RV_DAYS=[1,3,7,14,28],STUDY_RE=/英単語|単語|英語|英文|勉強|学習|暗記|復習|問題集|参考書|リスニング|音読|ディクテーション|読書|資格/;
 function schedRv(pid,t,at0,m){const src=m&&m.src;if(!pid||(src&&(S.kzStop||{})[src]))return;const at=at0||Date.now(),tp=rvTopic(t),an=rvAnchorNow();RV_DAYS.forEach(n=>S.rv.push({pid:String(pid),t:String(t).slice(0,60),n,due:at+n*864e5,tp,an,...(src?{src,sn:m.sn}:{})}));save();NTFUI.request('review')}   // 復習を予約するとき、通知の許可もお願いする
 function rvCheck(){if(!ready)return;const now=Date.now(),du=S.rv.filter(v=>v.due<=now);if(!du.length)return;
-du.sort((x,y)=>x.due-y.due).forEach((v,i)=>S.rr.unshift({id:'rv'+now.toString(36)+i,pid:v.pid,t:v.t,n:v.n,at:now,rd:0,tp:v.tp||rvTopic(v.t),an:v.an||''}));S.rv=S.rv.filter(v=>v.due>now);S.rr=S.rr.slice(0,200);rvSyncTodos();save();
-const m=du.length==1?'📚 復習のタイミングです（'+du[0].n+'日後）：'+du[0].t.slice(0,30):'📚 復習のタイミングです（'+du.length+'件）';rvNotify(m);toast('🤖 復習bot：復習のタイミングです（ToDoに追加しました）');if(!S.modal&&!SC.n)render()}
+du.sort((x,y)=>x.due-y.due).forEach((v,i)=>S.rr.unshift({id:'rv'+now.toString(36)+i,pid:v.pid,t:v.t,n:v.n,at:now,rd:0,tp:v.tp||rvTopic(v.t),an:v.an||'',rg:v.rg||'',mn:v.mn||0}));S.rv=S.rv.filter(v=>v.due>now);S.rr=S.rr.slice(0,200);rvSyncTodos();save();
+const m=du.length==1?'📚 復習のタイミングです（'+du[0].n+'日後）：'+du[0].t.slice(0,30):'📚 復習のタイミングです（'+du.length+'件）';rvNotify(m);toast('🤖 復習bot：復習のタイミングです（チーム画面の「個人用」）');if(!S.modal&&!SC.n)render()}
 const rvUnread=()=>S.rr.filter(r=>!r.rd).length;
 function rvRead(i){if(S.rr[i]){S.rr[i].rd=1;save();render()}}
 function rvReadAll(){S.rr.forEach(r=>r.rd=1);save();render()}

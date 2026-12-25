@@ -25,6 +25,7 @@ return `<div class="card"><b>⚙ 設定・連携</b><div style="margin-top:6px">
 <div class="row" style="margin-top:6px"><button class="btn sp" onclick="exportZip()">⬇ ZIPで出力</button><button class="btn g sp" onclick="$('#zf').click()">⬆ ZIPから復元</button><input type="file" id="zf" accept=".zip,application/zip,.json,application/json" hidden onchange="rdAny(this)"></div>`)
 +a('t','🌱 樹種設定',treeTabs(`<div class="sm"><b>樹種を追加</b>（絵文字、または画像ファイル）</div><label class="sm">絵文字（画像を選んだ場合は「代替絵文字」。チームへ共有しきれないときなどに使われます）</label>${icPickerHtml('te','','tepv',8)}<label class="sm">樹種名</label><input id="tn" placeholder="シダ" maxlength="12"><label class="sm">必要コイン数（0で無料）</label><input id="tc" type="number" min="0" value="0"><button class="btn" style="width:100%;margin-top:8px" onclick="addTree()">樹種を追加</button><p class="sm">追加した樹種は「あなたの森」の図鑑・ショップに並びます（現在 ${S.customTrees.length} 件）。画像は96px四方に縮小して端末内に保存され、バックアップ（JSON/ZIP）にも含まれます。</p>`,stageDesignerHtml(),`<p class="sm">📤 チームへの共有：森の画像は容量を抑えるため、1枚あたり約10KB以下・合計約26KB以下・最大8種までを画像のまま共有し、それを超える分は代替絵文字（段階の画像は共通の絵文字）で表示されます。</p>`))
 +a('z','📚 継続中のルーティーン・ToDo',kzHtml())
++a('zr','🔁 復習予約の管理',typeof rvmHtml=='function'?rvmHtml():'')
 +a('r','📚 復習の通知時刻',`<input type="time" value="${S.rvTime||'06:00'}" onchange="S.rvTime=this.value||'06:00';save();rvCheck()"><p class="sm">当日分の復習をこの時刻にまとめて通知します。オフラインでも動きますが、アプリを完全に閉じている間は届かず、次に開いたときに通知します。</p>`)
 +a('y','🔄 端末間同期',syncSettingsHtml())
 +a('k','🎫 さぼり許容チケット',skipInfoHtml())

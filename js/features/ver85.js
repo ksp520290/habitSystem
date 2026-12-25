@@ -46,7 +46,7 @@ function kzList(){const m=new Map(),add=(key,n)=>{if(key&&!(S.kzStop||{})[key]&&
 S.R.filter(isStudy).forEach(x=>m.set('R:'+x.id,x.n));S.T.filter(t=>isStudy(t)&&!t.rv).forEach(x=>m.set('T:'+x.id,x.n));
 S.rv.forEach(v=>add(v.src,v.sn));(S.tq||[]).forEach(q=>q.study&&add(q.study.src,q.study.sn));(S.rq||[]).forEach(q=>add(q.src,q.n));return m}
 function kzHtml(){const rows=[...kzList()].map(([key,sn])=>{const[k,id]=key.split(':'),x=kzFind(key),cnt=S.rv.filter(v=>v.src===key).length;
-return `<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0"><span>${x?icoHtml(x.ic||(k=='R'?'🔁':'⭐'),20):'🗂'}</span><div class="sp"><b>${esc(x?x.n:sn)}</b><div class="sm">${k=='R'?'ルーティーン':'ToDo'} ・ ${!x?'元の項目は削除済み':isStudy(x)?'#継続':'#継続なし'} ・ 復習予約${cnt}件</div></div>${x?`<button class="btn g" onclick="kzEdit('${k}',${+id})">✏️ 編集・解除</button>`:''}<button class="btn" style="background:#d9534f" onclick="kzDel('${key}')">${x?'🗑️ 停止して削除':'停止'}</button></div>`}).join('');
+return `<div class="row kzr" style="flex-wrap:wrap;gap:6px;margin:8px 0"><span>${x?icoHtml(x.ic||(k=='R'?'🔁':'⭐'),20):'🗂'}</span><div class="sp"><b>${esc(x?x.n:sn)}</b><div class="sm">${k=='R'?'ルーティーン':'ToDo'} ・ ${!x?'元の項目は削除済み':isStudy(x)?'#継続':'#継続なし'} ・ 復習予約${cnt}件</div></div>${x?`<button class="btn g" onclick="kzEdit('${k}',${+id})">✏️ 編集・解除</button>`:''}<button class="btn" style="background:#d9534f" onclick="kzDel('${key}')">${x?'🗑️ 停止して削除':'停止'}</button></div>`}).join('');
 const un=S.rv.filter(v=>!v.src).length;
 return (rows||'<p class="sm">継続中の項目はありません</p>')+(un?`<p class="sm">関連元不明の復習予約：${un}件（以前のデータや手動投稿の分です。該当する投稿を削除すると停止できます）</p>`:'')}
 async function kzDel(key){const[k]=key.split(':'),x=kzFind(key),n=x?x.n:kzList().get(key);
