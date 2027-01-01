@@ -46,5 +46,5 @@ function lock(){const n=nextR()||{n:'（ルーティーン未登録）',w:'',st:
 S.modal=`<div class="lock"><div id="lc" style="font-size:56px">${new Date().toTimeString().slice(0,5)}</div>
 <div class="w"><div class="sm" style="color:#cde">タスクタイマー${TM&&TM.pomo?' ・ '+(TM.ph=='rest'?'☕ 休憩':'🍅 集中 '+(TM.cyc||1)+'回目'):''}</div>${TM?`<b>${esc(TM.name)}</b><div id="lt" style="font-size:40px;text-align:center">${fmt(TM.t)}</div><div class="tree sway" id="lg">${vHtml(treeEm(stage()))}</div><div class="prog"><i id="lb" style="width:${Math.round(prog()*100)}%"></i></div><div class="row"><button class="btn sp" onclick="pause()">${TM.pa?'▶ 再開':'⏸ 一時停止'}</button><button class="btn sp" onclick="stopT()">■ 停止</button></div><div class="row" style="margin-top:8px"><button class="btn g sp" onclick="togBgm()">🎵 ${TM.ph=='rest'?'休憩':'作業'}BGM：${Bgm.bgmOn(TM.ph)?'ON':'OFF'}</button>${TM.pomo?`<button class="btn g sp" onclick="togLoop()">🔁 ループ：${S.pomo.loop?'ON':'OFF'}</button>`:''}</div>`:'計測中のタスクはありません'}</div>
 <div class="w" onclick="S.modal='';S.tab='home';render()"><div class="sm" style="color:#cde">次の習慣 (Next Habit)</div><b>${esc(n.n)}</b><div>${esc(n.w)} ・ ${n.st}日連続</div></div>
-<button class="btn g" onclick="S.modal='';render()">ロック解除</button></div>`;render()}
+<button class="btn g" onclick="unlockPause()">ロック解除</button></div>`;render()}
 
